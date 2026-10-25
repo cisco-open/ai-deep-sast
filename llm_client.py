@@ -27,30 +27,10 @@ or any provider that exposes an OpenAI-compatible /v1/chat/completions endpoint.
 """
 
 import logging
-import os
 import time
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Tuple
 
 logger = logging.getLogger(__name__)
-
-# LLM configuration — override via environment variables
-DEFAULT_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1")
-DEFAULT_MODEL = os.environ.get("LLM_MODEL", "gpt-4o")
-DEFAULT_MAX_TOKENS = 4096
-
-
-def _load_api_key() -> Optional[str]:
-    """
-    Resolve LLM API key from environment.
-
-    Reads LLM_API_KEY env var. The key is NEVER hardcoded or stored in config files.
-    """
-    api_key = os.environ.get("LLM_API_KEY")
-    if api_key:
-        logger.debug("LLM API key loaded from LLM_API_KEY environment variable")
-        return api_key
-
-    return None
 
 
 class TokenUsage:
@@ -64,12 +44,12 @@ class TokenUsage:
     }
     DEFAULT_PRICING = {"input": 15.0, "output": 75.0}
 
-    def __init__(self):
+    def __init__(self, model: str):
         self.total_input_tokens = 0
         self.total_output_tokens = 0
         self.total_calls = 0
         self.estimated_cost_usd = 0.0
-        self._model = DEFAULT_MODEL
+        self._model = model
 
     def record(self, input_tokens: int, output_tokens: int, model: str = ""):
         self.total_input_tokens += input_tokens
@@ -92,21 +72,17 @@ class TokenUsage:
 
 class LLMClient:
     """
-    LLM client for AI Deep SAST deep scan.
-
-    Connects to any OpenAI-compatible API endpoint. Configure via env vars:
-        LLM_BASE_URL  — API base URL (default: https://api.openai.com/v1)
-        LLM_API_KEY   — API key for authentication
-        LLM_MODEL     — Model name (default: gpt-4o)
+    LLM client for AI Deep SAST deep scan. Connects to any OpenAI-compatible API endpoint.
     """
 
-    def __init__(self, model: str = DEFAULT_MODEL,
-                 max_tokens: int = DEFAULT_MAX_TOKENS,
-                 base_url: str = DEFAULT_BASE_URL,
-                 api_key: Optional[str] = None):
+    def __init__(self,
+                 model: str,
+                 max_tokens: int,
+                 base_url: str,
+                 api_key: str):
         self.model = model
         self.max_tokens = max_tokens
-        self.usage = TokenUsage()
+        self.usage = TokenUsage(self.model)
         self._client = None
         self._base_url = base_url
         self._api_key = api_key
@@ -117,18 +93,15 @@ class LLMClient:
         if self._client is not None:
             return
 
-        api_key = self._api_key or _load_api_key()
-        if not api_key:
+        if not self.is_available():
             raise RuntimeError(
-                "LLM API key not found. Set LLM_API_KEY environment variable.\n"
-                "Example: export LLM_API_KEY=sk-proj-abc123..."
-            )
-
+                "LLM API key not found. Set LLM_API_KEY environment variable or use "
+                "the --llm-api-key CLI argument.")
         try:
             import openai
             self._client = openai.OpenAI(
                 base_url=self._base_url,
-                api_key=api_key,
+                api_key=self._api_key,
             )
         except ImportError:
             raise RuntimeError("openai package not installed. Run: pip install openai")
@@ -186,4 +159,4 @@ class LLMClient:
 
     def is_available(self) -> bool:
         """Check if the LLM API key is configured."""
-        return self._api_key is not None or _load_api_key() is not None
+        return self._api_key is not None
