@@ -251,7 +251,7 @@ class Orchestrator:
 
         self.coverage = CoverageGuide(self.index, self.store)
         self.reporter = DeepScanReporter(
-            self.store, output_dir=self.output_dir,
+            self.store, llm_model=self.llm_model, output_dir=self.output_dir,
             repo_url=self.repo_url, commit_sha=self.commit_sha,
         )
 
