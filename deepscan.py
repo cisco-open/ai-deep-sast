@@ -234,10 +234,7 @@ class Orchestrator:
         if not self.dry_run:
             test_client = self._build_llm_client()
             if not test_client.is_available():
-                logger.error(
-                    "LLM API key not found. Set LLM_API_KEY environment variable.\n"
-                    "  Example: export LLM_API_KEY=sk-proj-abc123..."
-                )
+                logger.error("LLM API key or URL has not been set.")
                 ok = False
             else:
                 logger.info("API key: configured")

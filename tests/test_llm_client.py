@@ -73,6 +73,9 @@ class TestLLMClient:
         client = LLMClient("gpt-4o", 500, "https://api.openai.com/v1", None)
         assert not client.is_available()
 
+        client = LLMClient("gpt-4o", 500, None, "api-key")
+        assert not client.is_available()
+
     def test_ensure_client(self):
         client = LLMClient("gpt-4o", 500, "https://api.openai.com/v1", "api-key")
         with patch.object(openai, "OpenAI", autospec=True) as mock_openai:
@@ -81,5 +84,9 @@ class TestLLMClient:
         assert mock_openai.call_count == 1
 
         client = LLMClient("gpt-4o", 500, "https://api.openai.com/v1", None)
-        with pytest.raises(RuntimeError, match="LLM API key not found"):
+        with pytest.raises(RuntimeError, match="LLM API key or URL has not been set."):
+            client._ensure_client()
+
+        client = LLMClient("gpt-4o", 500, None, "api-key")
+        with pytest.raises(RuntimeError, match="LLM API key or URL has not been set."):
             client._ensure_client()

@@ -94,9 +94,7 @@ class LLMClient:
             return
 
         if not self.is_available():
-            raise RuntimeError(
-                "LLM API key not found. Set LLM_API_KEY environment variable or use "
-                "the --llm-api-key CLI argument.")
+            raise RuntimeError("LLM API key or URL has not been set.")
         try:
             import openai
             self._client = openai.OpenAI(
@@ -158,5 +156,5 @@ class LLMClient:
         self._backoff_until = time.time() + new_wait
 
     def is_available(self) -> bool:
-        """Check if the LLM API key is configured."""
-        return self._api_key is not None
+        """Check if the LLM API key and URL are configured."""
+        return bool(self._api_key and self._base_url)
