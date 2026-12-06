@@ -16,13 +16,11 @@
 
 """Tests for the code indexer (tree-sitter based code index)."""
 
-import json
 import os
 
 import pytest
 
 from indexer import CodeIndex, FunctionInfo, TreeSitterParser
-
 
 # --- Test fixtures ---
 
@@ -215,7 +213,7 @@ class TestIndexBuild:
         assert index.is_queryable
 
     def test_build_excludes_non_code(self, index, multi_lang_dir):
-        stats = index.build(multi_lang_dir)
+        index.build(multi_lang_dir)
         all_funcs = index.get_all_functions()
         files = {f["file_path"] for f in all_funcs}
         assert not any(f.endswith(".md") for f in files)

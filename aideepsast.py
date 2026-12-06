@@ -15,16 +15,17 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import os
-import sys
-import json
-import yaml
 import argparse
+import json
 import logging
-import tempfile
+import os
 import platform
 import subprocess
+import sys
+import tempfile
 from datetime import datetime, timezone
+
+import yaml
 
 
 def utc_now_iso():
@@ -50,7 +51,6 @@ def setup_logging(log_level="INFO", log_file=None):
         handlers=handlers
     )
     return logging.getLogger(__name__)
-
 
 
 def load_config(config_path):
@@ -466,14 +466,17 @@ Your task is to analyze a vulnerability detected by Semgrep and map it to the OW
 
 Provide your analysis in the following structured format:
 
-1. **OWASP Category**: Identify the specific OWASP Top 10 (2021) category (e.g., A01:2021 - Broken Access Control). If multiple categories apply, list all.
+1. **OWASP Category**: Identify the specific OWASP Top 10 (2021) category (e.g., A01:2021 - Broken Access Control). \
+If multiple categories apply, list all.
 2. **CWE Mapping**: Identify the relevant CWE (Common Weakness Enumeration) ID(s).
 3. **CVSS Estimate**: Provide an estimated CVSS v3.1 base score and vector string.
 4. **Severity**: Rate as one of: INFO, WARNING, ERROR.
 5. **Attack Vector**: Describe the specific attack scenario. Include example payloads where applicable.
-6. **Impact**: Describe the potential business and technical impact if exploited, including data confidentiality, integrity, and availability.
+6. **Impact**: Describe the potential business and technical impact if exploited, \
+including data confidentiality, integrity, and availability.
 7. **Remediation**: Provide a specific, secure code fix. Show the corrected code.
-8. **Defence in Depth**: Suggest additional security controls beyond the code fix (e.g., WAF rules, input validation layers, security headers).
+8. **Defence in Depth**: Suggest additional security controls beyond the code fix \
+(e.g., WAF rules, input validation layers, security headers).
 9. **References**: List relevant CWE IDs and OWASP links."""
 
 

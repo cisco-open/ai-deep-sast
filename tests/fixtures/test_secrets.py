@@ -33,5 +33,6 @@ PASSWORD_FILE = "password.txt"
 SECRET_CONFIG = "secret.yaml"
 
 # --- SKIP: not a string literal assignment ---
-import os
+import os  # noqa: E402
+
 password = os.getenv("DB_PASSWORD")

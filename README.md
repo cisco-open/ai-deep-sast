@@ -502,13 +502,15 @@ The included Jenkinsfile implements the hybrid pipeline:
 
 ## Testing
 
-### Run Unit Tests:
+### Run Unit and Style Tests:
 
 ```bash
 # Ensure the virtual environment is active
 source .venv/bin/activate
 
-pip install pytest
+pip install pytest flake8 isort
+python -m isort --gitignore --line-length 127 .
+python -m flake8 . --count --show-source --max-line-length=127 --statistics --exclude .venv
 python -m pytest tests/ -v
 ```
 

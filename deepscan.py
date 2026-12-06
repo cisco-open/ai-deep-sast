@@ -43,12 +43,11 @@ from typing import Any, Dict, List, Optional
 from asvs_loader import ASVSLoader
 from codeguard_loader import CodeGuardLoader
 from coverage_guide import CoverageGuide
+from deepscan_reporter import DeepScanReporter
 from detector import Detector
 from finding_store import FindingStore
-from deepscan_reporter import DeepScanReporter
 from indexer import CodeIndex
 from llm_client import LLMClient
-from redactor import run_semgrep_for_secrets
 from rule_matcher import RuleMatcher
 from triager import Triager
 
@@ -239,7 +238,7 @@ class Orchestrator:
                 logger.info("API key: configured")
 
         logger.info("Target: %s (%s)", self.target,
-                     "directory" if os.path.isdir(self.target) else "file")
+                    "directory" if os.path.isdir(self.target) else "file")
         return ok
 
     def _init_components(self):
@@ -381,7 +380,7 @@ class Orchestrator:
         # Index
         idx = phases.get("index", {})
         logger.info("Files indexed: %d (%d functions)",
-                     idx.get("files_parsed", 0), idx.get("functions_found", 0))
+                    idx.get("files_parsed", 0), idx.get("functions_found", 0))
 
         if phases.get("dry_run"):
             logger.info("Mode: DRY RUN (no LLM calls)")
@@ -392,34 +391,34 @@ class Orchestrator:
         if "semgrep_guided" in det:
             sg = det["semgrep_guided"]
             logger.info("Semgrep → Opus: %d findings validated, %d TP (%.1f%%), %d FP, %d candidates",
-                         sg.get("findings_validated", 0),
-                         sg.get("confirmed_tp", 0),
-                         (sg.get("confirmed_tp", 0) /
-                          max(sg.get("confirmed_tp", 0) + sg.get("confirmed_fp", 0), 1) * 100),
-                         sg.get("confirmed_fp", 0),
-                         sg.get("candidates_created", 0))
+                        sg.get("findings_validated", 0),
+                        sg.get("confirmed_tp", 0),
+                        (sg.get("confirmed_tp", 0) /
+                         max(sg.get("confirmed_tp", 0) + sg.get("confirmed_fp", 0), 1) * 100),
+                        sg.get("confirmed_fp", 0),
+                        sg.get("candidates_created", 0))
         elif "guided" in det:
             gd = det["guided"]
             logger.info("Guided: %d functions, %d matched, %d skipped (%.1f%% filtered), %d candidates",
-                         gd.get("total_functions", 0),
-                         gd.get("functions_analysed", 0),
-                         gd.get("rule_skipped", 0),
-                         (gd.get("rule_skipped", 0) / max(gd.get("total_functions", 1), 1) * 100),
-                         gd.get("candidates_created", 0))
+                        gd.get("total_functions", 0),
+                        gd.get("functions_analysed", 0),
+                        gd.get("rule_skipped", 0),
+                        (gd.get("rule_skipped", 0) / max(gd.get("total_functions", 1), 1) * 100),
+                        gd.get("candidates_created", 0))
         else:
             rb = det.get("rule_based", {})
             ex = det.get("exploratory", {})
             logger.info("Candidates: %d rule-based + %d exploratory = %d total",
-                         rb.get("candidates_created", 0),
-                         ex.get("candidates_created", 0),
-                         rb.get("candidates_created", 0) + ex.get("candidates_created", 0))
+                        rb.get("candidates_created", 0),
+                        ex.get("candidates_created", 0),
+                        rb.get("candidates_created", 0) + ex.get("candidates_created", 0))
 
         # Triage
         tri = phases.get("triage", {})
         logger.info("Verdicts: %d TP, %d FP, %d NR",
-                     tri.get("true_positive", 0),
-                     tri.get("false_positive", 0),
-                     tri.get("needs_review", 0))
+                    tri.get("true_positive", 0),
+                    tri.get("false_positive", 0),
+                    tri.get("needs_review", 0))
 
         # Cost
         usage = results.get("token_usage", {})

@@ -127,7 +127,7 @@ class ASVSLoader:
 
         self._loaded = True
         logger.info("ASVS loaded: %d requirements across %d chapters",
-                     len(self._requirements), len(self._by_chapter))
+                    len(self._requirements), len(self._by_chapter))
         return len(self._requirements)
 
     @property

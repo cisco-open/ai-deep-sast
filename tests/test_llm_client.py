@@ -16,13 +16,12 @@
 
 """Tests for the LLM client (API key resolution, token tracking)."""
 
-import os
 import pytest
 
 from llm_client import LLMClient, TokenUsage, _load_api_key
 
-
 # --- API key resolution ---
+
 
 class TestApiKeyResolution:
     """Tests for LLM API key loading from env var."""

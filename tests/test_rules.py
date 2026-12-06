@@ -26,6 +26,7 @@ Run with: python -m pytest tests/test_rules.py -v
 import json
 import os
 import subprocess
+
 import pytest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

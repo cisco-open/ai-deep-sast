@@ -91,7 +91,7 @@ class CoverageGuide:
                 item_ids.append(item_id)
 
         logger.info("Coverage checklist: %d items (%d files + %d custom goals)",
-                     len(item_ids), len(files_seen), len(goals or []))
+                    len(item_ids), len(files_seen), len(goals or []))
         return item_ids
 
     def mark_file_complete(self, file_path: str, evidence: str) -> bool:

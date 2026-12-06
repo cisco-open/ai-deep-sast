@@ -16,21 +16,10 @@
 
 """Tests for the redaction layer."""
 
-import os
-import tempfile
-
-import pytest
-
-from redactor import (
-    REDACTED_PLACEHOLDER,
-    RedactionResult,
-    redact_file,
-    redact_secrets_in_text,
-    verify_no_secrets,
-)
-
+from redactor import REDACTED_PLACEHOLDER, RedactionResult, redact_file, redact_secrets_in_text, verify_no_secrets
 
 # --- Pattern-based redaction ---
+
 
 class TestPatternRedaction:
     """Tests for regex-based secret redaction."""

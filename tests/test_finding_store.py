@@ -17,18 +17,10 @@
 """Tests for the finding store and work queue."""
 
 import json
-import os
-import tempfile
 
 import pytest
 
-from finding_store import (
-    FindingState,
-    FindingStore,
-    TaskState,
-    Verdict,
-    compute_fingerprint,
-)
+from finding_store import FindingState, FindingStore, TaskState, Verdict, compute_fingerprint
 
 
 @pytest.fixture
@@ -270,7 +262,7 @@ class TestFindingQueries:
 
     def test_get_findings_by_state(self, store):
         fid1 = store.add_finding("a.py", "sqli", "test1")
-        fid2 = store.add_finding("b.py", "xss", "test2")
+        store.add_finding("b.py", "xss", "test2")
         store.set_verdict(fid1, Verdict.TRUE_POSITIVE, evidence_report="evidence")
 
         candidates = store.get_findings(state=FindingState.CANDIDATE)

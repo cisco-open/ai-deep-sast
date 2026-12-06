@@ -39,9 +39,9 @@ Constitution alignment:
 
 import json
 import logging
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
-from finding_store import FindingStore, FindingState, Verdict
+from finding_store import FindingState, FindingStore, Verdict
 from indexer import CodeIndex
 from llm_client import LLMClient
 from redactor import redact_secrets_in_text, verify_no_secrets
@@ -153,8 +153,8 @@ class Triager:
                 stats["errors"] += 1
 
         logger.info("Triage complete: %d triaged — TP:%d FP:%d NR:%d NA:%d CQ:%d",
-                     stats["triaged"], stats["true_positive"], stats["false_positive"],
-                     stats["needs_review"], stats["not_applicable"], stats["code_quality"])
+                    stats["triaged"], stats["true_positive"], stats["false_positive"],
+                    stats["needs_review"], stats["not_applicable"], stats["code_quality"])
         return stats
 
     def triage_finding_by_id(self, finding_id: str) -> Optional[Dict[str, Any]]:
@@ -205,7 +205,7 @@ class Triager:
         func_name = finding.get("function_name", "")
 
         parts = [
-            f"## Candidate Finding",
+            "## Candidate Finding",
             f"- **File**: {file_path}",
             f"- **Function**: {func_name}",
             f"- **Vulnerability Class**: {finding.get('vulnerability_class', '?')}",
@@ -238,7 +238,7 @@ class Triager:
                             f"({c.get('file_path', '?')})\n```\n{cb}\n```"
                         )
                 if caller_bodies:
-                    parts.append(f"\n### Callers:\n" + "\n".join(caller_bodies))
+                    parts.append("\n### Callers:\n" + "\n".join(caller_bodies))
 
             # Get callees
             callees = self.index.get_callees(file_path, simple_name)
@@ -252,7 +252,7 @@ class Triager:
                             f"({s.get('file_path', '?')})\n```\n{s.get('body', '?')}\n```"
                         )
                 if callee_bodies:
-                    parts.append(f"\n### Callees:\n" + "\n".join(callee_bodies))
+                    parts.append("\n### Callees:\n" + "\n".join(callee_bodies))
 
         # Security map context
         if self.security_map:
@@ -278,9 +278,6 @@ class Triager:
                             previous_analysis: str) -> Tuple[Verdict, str, Optional[Dict], float]:
         """Escalate to deeper investigation when checklist is inconclusive."""
         # Gather additional context
-        func_name = finding.get("function_name", "")
-        simple_name = func_name.split(".")[-1] if "." in func_name else func_name
-
         additional = []
         # Search for related patterns
         related = self.index.full_text_search(finding.get("vulnerability_class", ""))
@@ -327,7 +324,7 @@ class Triager:
         # Strip markdown code fences
         if text.startswith("```"):
             lines = text.split("\n")
-            lines = [l for l in lines if not l.strip().startswith("```")]
+            lines = [ln for ln in lines if not ln.strip().startswith("```")]
             text = "\n".join(lines)
 
         try:
