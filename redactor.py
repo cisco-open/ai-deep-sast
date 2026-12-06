@@ -197,8 +197,6 @@ def _redact_line(line: str) -> Tuple[str, bool]:
                 # Check if the value was quoted in the original
                 val_start = match.start(2)
                 val_end = match.end(2)
-                has_open_quote = val_start > 0 and line[val_start - 1] in "\"'"
-                has_close_quote = val_end < len(line) and line[val_end] in "\"'"
                 line = line[:val_start] + REDACTED_PLACEHOLDER + line[val_end:]
                 return line, True
 
