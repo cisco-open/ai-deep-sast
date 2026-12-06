@@ -41,7 +41,7 @@ import json
 import logging
 from typing import Any, Dict, Optional, Tuple
 
-from finding_store import FindingStore, FindingState, Verdict
+from finding_store import FindingState, FindingStore, Verdict
 from indexer import CodeIndex
 from llm_client import LLMClient
 from redactor import redact_secrets_in_text, verify_no_secrets

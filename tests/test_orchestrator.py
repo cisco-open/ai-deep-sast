@@ -24,7 +24,6 @@ import pytest
 
 from deepscan import Orchestrator
 
-
 PYTHON_SAMPLE = '''\
 def handle_login(username, password):
     query = f"SELECT * FROM users WHERE name='{username}'"

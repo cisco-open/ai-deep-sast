@@ -21,8 +21,8 @@ import os
 
 import pytest
 
-from finding_store import FindingStore, Verdict
 from deepscan_reporter import DeepScanReporter
+from finding_store import FindingStore, Verdict
 
 
 @pytest.fixture

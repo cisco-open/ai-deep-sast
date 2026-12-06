@@ -22,7 +22,6 @@ from coverage_guide import CoverageGuide
 from finding_store import FindingStore
 from indexer import CodeIndex
 
-
 PYTHON_SAMPLE = '''\
 def func_a():
     pass

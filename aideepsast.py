@@ -15,16 +15,17 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-import os
-import sys
-import json
-import yaml
 import argparse
+import json
 import logging
-import tempfile
+import os
 import platform
 import subprocess
+import sys
+import tempfile
 from datetime import datetime, timezone
+
+import yaml
 
 
 def utc_now_iso():

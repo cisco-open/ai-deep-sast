@@ -43,9 +43,9 @@ from typing import Any, Dict, List, Optional
 from asvs_loader import ASVSLoader
 from codeguard_loader import CodeGuardLoader
 from coverage_guide import CoverageGuide
+from deepscan_reporter import DeepScanReporter
 from detector import Detector
 from finding_store import FindingStore
-from deepscan_reporter import DeepScanReporter
 from indexer import CodeIndex
 from llm_client import LLMClient
 from rule_matcher import RuleMatcher

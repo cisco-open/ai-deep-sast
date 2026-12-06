@@ -20,7 +20,6 @@ import pytest
 
 from llm_client import LLMClient, TokenUsage, _load_api_key
 
-
 # --- API key resolution ---
 
 class TestApiKeyResolution:

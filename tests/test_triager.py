@@ -21,10 +21,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from finding_store import FindingStore, FindingState, Verdict
+from finding_store import FindingState, FindingStore, Verdict
 from indexer import CodeIndex
 from triager import Triager
-
 
 PYTHON_SAMPLE = '''\
 def handle_login(username, password):

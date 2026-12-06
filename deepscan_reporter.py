@@ -32,7 +32,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from finding_store import FindingStore, FindingState, Verdict
+from finding_store import FindingState, FindingStore, Verdict
 
 logger = logging.getLogger(__name__)
 

@@ -25,7 +25,6 @@ from detector import Detector
 from finding_store import FindingStore
 from indexer import CodeIndex
 
-
 PYTHON_SAMPLE = '''\
 def handle_login(username, password):
     query = f"SELECT * FROM users WHERE name='{username}'"

@@ -18,8 +18,8 @@
 Contains INTENTIONALLY VULNERABLE code — do NOT fix."""
 
 import os
-import zipfile
 import tarfile
+import zipfile
 
 
 # VULNERABLE: zipinfo.filename used in os.path.join without validation

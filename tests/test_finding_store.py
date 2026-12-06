@@ -20,13 +20,8 @@ import json
 
 import pytest
 
-from finding_store import (
-    FindingState,
-    FindingStore,
-    TaskState,
-    Verdict,
-    compute_fingerprint,
-)
+from finding_store import (FindingState, FindingStore, TaskState, Verdict,
+                           compute_fingerprint)
 
 
 @pytest.fixture

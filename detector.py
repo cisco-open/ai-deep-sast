@@ -39,7 +39,7 @@ from finding_store import FindingStore
 from indexer import CodeIndex
 from llm_client import LLMClient
 from redactor import redact_secrets_in_text, verify_no_secrets
-from rule_matcher import RuleMatcher, MatchResult
+from rule_matcher import MatchResult, RuleMatcher
 
 logger = logging.getLogger(__name__)
 

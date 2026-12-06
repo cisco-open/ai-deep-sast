@@ -16,14 +16,8 @@
 
 """Tests for the redaction layer."""
 
-from redactor import (
-    REDACTED_PLACEHOLDER,
-    RedactionResult,
-    redact_file,
-    redact_secrets_in_text,
-    verify_no_secrets,
-)
-
+from redactor import (REDACTED_PLACEHOLDER, RedactionResult, redact_file,
+                      redact_secrets_in_text, verify_no_secrets)
 
 # --- Pattern-based redaction ---
 

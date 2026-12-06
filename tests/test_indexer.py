@@ -22,7 +22,6 @@ import pytest
 
 from indexer import CodeIndex, FunctionInfo, TreeSitterParser
 
-
 # --- Test fixtures ---
 
 PYTHON_SAMPLE = '''\

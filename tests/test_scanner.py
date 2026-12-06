@@ -22,19 +22,15 @@ Run with: python -m pytest tests/test_scanner.py -v
 
 import os
 import sys
+
 import pytest
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from aideepsast import (  # noqa: E402
-    extract_code_snippet,
-    build_prompt,
-    generate_summary,
-    evaluate_quality_gate,
-    load_config,
-    setup_logging
-)
+from aideepsast import (build_prompt, evaluate_quality_gate,  # noqa: E402
+                        extract_code_snippet, generate_summary, load_config,
+                        setup_logging)
 
 
 # ============================================================
