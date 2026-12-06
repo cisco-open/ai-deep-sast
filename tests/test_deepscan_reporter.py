@@ -37,6 +37,7 @@ def reporter(store, tmp_path):
         store, output_dir=output_dir,
         repo_url="https://github.com/cisco-open/ai-deep-sast",
         commit_sha="abc123def456",
+        llm_model="gpt-4o",
     )
 
 
@@ -86,7 +87,12 @@ class TestMarkdownReport:
             content = f.read()
         assert "AI Deep SAST" in content
         assert "abc123def456" in content
-        assert "Opus 4" in content
+        assert "**Model**: gpt-4o" in content
+
+    def test_report_header_without_model(self, store, tmp_path):
+        r = DeepScanReporter(store, str(tmp_path / "r"))
+        with open(r.generate_report()) as f:
+            assert "**Model**" not in f.read()
 
     def test_report_summary_table(self, reporter, store):
         _add_published_finding(store, "sqli")

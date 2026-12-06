@@ -45,14 +45,17 @@ class DeepScanReporter:
     Only published (true-positive) findings are surfaced.
     """
 
-    def __init__(self, finding_store: FindingStore,
+    def __init__(self,
+                 finding_store: FindingStore,
                  output_dir: str = "security-reports",
                  repo_url: Optional[str] = None,
-                 commit_sha: Optional[str] = None):
+                 commit_sha: Optional[str] = None,
+                 llm_model: Optional[str] = None):
         self.store = finding_store
         self.output_dir = output_dir
         self.repo_url = repo_url
         self.commit_sha = commit_sha
+        self.llm_model = llm_model
         os.makedirs(output_dir, exist_ok=True)
 
     def generate_report(self, show_needs_review: bool = False) -> str:
@@ -104,7 +107,8 @@ class DeepScanReporter:
         lines.append(f"**Generated**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}")
         if self.commit_sha:
             lines.append(f"**Commit**: `{self.commit_sha[:12]}`")
-        lines.append("**Model**: Opus 4 (Anthropic)")
+        if self.llm_model:
+            lines.append(f"**Model**: {self.llm_model}")
         lines.append("")
         lines.append("---")
         lines.append("")

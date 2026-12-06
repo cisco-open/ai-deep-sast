@@ -18,9 +18,9 @@
 Deep scan detector.
 
 Two detection techniques (§5.4):
-1. LLM-evaluated rule-based (FR-037): Opus 4 evaluates each function against
+1. LLM-evaluated rule-based (FR-037): The LLM evaluates each function against
    detection rules with full call-graph context from the index.
-2. Exploratory hunting (FR-040): Opus 4 free-form exploration guided by the
+2. Exploratory hunting (FR-040): Free-form exploration guided by the
    security map and call graph.
 
 Candidates are written to the finding store (FR-044) and NEVER surfaced

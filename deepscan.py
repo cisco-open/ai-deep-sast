@@ -52,6 +52,7 @@ from rule_matcher import RuleMatcher
 from triager import Triager
 
 logger = logging.getLogger("deepscan")
+DEFAULT_MAX_TOKENS = 4096
 
 
 class Orchestrator:
@@ -67,8 +68,10 @@ class Orchestrator:
     6. Report generation
     """
 
-    def __init__(self, target: str, output_dir: str = "security-reports",
-                 db_path: Optional[str] = None,
+    def __init__(self,
+                 target: str,
+                 db_path: str,
+                 output_dir: str = "security-reports",
                  show_needs_review: bool = False,
                  repo_url: Optional[str] = None,
                  commit_sha: Optional[str] = None,
@@ -78,20 +81,22 @@ class Orchestrator:
                  skip_exploratory: bool = False,
                  llm_url: Optional[str] = None,
                  llm_api_key: Optional[str] = None,
-                 llm_model: Optional[str] = None):
+                 llm_model: Optional[str] = None,
+                 max_tokens: int = DEFAULT_MAX_TOKENS):
         self.target = os.path.abspath(target)
         self.output_dir = output_dir
-        self.db_path = db_path or os.path.join(output_dir, "deepscan.db")
+        self.db_path = db_path
         self.llm_url = llm_url
         self.llm_api_key = llm_api_key
         self.llm_model = llm_model
         self.show_needs_review = show_needs_review
         self.repo_url = repo_url
-        self.commit_sha = commit_sha or self._get_git_commit()
+        self.commit_sha = commit_sha
         self.dry_run = dry_run
         self.guided = guided
         self.guide_rules = guide_rules
         self.skip_exploratory = skip_exploratory
+        self.max_tokens = max_tokens
 
         # Components (initialised in run())
         self.store: Optional[FindingStore] = None
@@ -229,10 +234,7 @@ class Orchestrator:
         if not self.dry_run:
             test_client = self._build_llm_client()
             if not test_client.is_available():
-                logger.error(
-                    "LLM API key not found. Set LLM_API_KEY environment variable.\n"
-                    "  Example: export LLM_API_KEY=sk-proj-abc123..."
-                )
+                logger.error("LLM API key or URL has not been set.")
                 ok = False
             else:
                 logger.info("API key: configured")
@@ -251,7 +253,7 @@ class Orchestrator:
 
         self.coverage = CoverageGuide(self.index, self.store)
         self.reporter = DeepScanReporter(
-            self.store, output_dir=self.output_dir,
+            self.store, llm_model=self.llm_model, output_dir=self.output_dir,
             repo_url=self.repo_url, commit_sha=self.commit_sha,
         )
 
@@ -436,29 +438,22 @@ class Orchestrator:
         logger.info("Time: %.1fs", results.get("elapsed_seconds", 0))
 
     def _build_llm_client(self) -> LLMClient:
-        """Build an LLMClient with CLI overrides or env var defaults."""
-        kwargs = {}
-        if self.llm_url:
-            kwargs["base_url"] = self.llm_url
-        if self.llm_api_key:
-            kwargs["api_key"] = self.llm_api_key
-        if self.llm_model:
-            kwargs["model"] = self.llm_model
-        return LLMClient(**kwargs)
+        """Build an LLMClient."""
+        return LLMClient(self.llm_model, self.max_tokens, self.llm_url, self.llm_api_key)
 
-    @staticmethod
-    def _get_git_commit() -> Optional[str]:
-        """Try to get the current git commit SHA."""
-        try:
-            result = subprocess.run(
-                ["git", "rev-parse", "HEAD"],
-                capture_output=True, text=True, timeout=5,
-            )
-            if result.returncode == 0:
-                return result.stdout.strip()
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            pass
-        return None
+
+def _get_git_commit() -> Optional[str]:
+    """Try to get the current git commit SHA."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True, text=True, timeout=5,
+        )
+        if result.returncode == 0:
+            return result.stdout.strip()
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        pass
+    return None
 
 
 def main():
@@ -505,6 +500,9 @@ Examples:
                         help="Logging level (default: INFO)")
     parser.add_argument("--json-summary", action="store_true",
                         help="Print JSON summary to stdout on completion")
+    parser.add_argument("--max-tokens", default=DEFAULT_MAX_TOKENS, type=int,
+                        help=("Maximum number of tokens that can be generated in chat "
+                              f"completion (default: {DEFAULT_MAX_TOKENS})"))
 
     args = parser.parse_args()
 
@@ -515,20 +513,27 @@ Examples:
         datefmt="%H:%M:%S",
     )
 
+    db_path = args.db_path or f"{args.output_dir}/deepscan.db"
+    llm_url = args.llm_url or os.getenv("LLM_BASE_URL") or "https://api.openai.com/v1"
+    llm_api_key = args.llm_api_key or os.getenv("LLM_API_KEY")
+    llm_model = args.llm_model or os.getenv("LLM_MODEL") or "gpt-4o"
+    commit = args.commit or _get_git_commit()
+
     orchestrator = Orchestrator(
         target=args.target,
+        db_path=db_path,
         output_dir=args.output_dir,
-        db_path=args.db_path,
         show_needs_review=args.show_needs_review,
         repo_url=args.repo_url,
-        commit_sha=args.commit,
+        commit_sha=commit,
         dry_run=args.dry_run,
         guided=args.guided,
         guide_rules=args.guide_rules,
         skip_exploratory=args.skip_exploratory,
-        llm_url=args.llm_url,
-        llm_api_key=args.llm_api_key,
-        llm_model=args.llm_model,
+        llm_url=llm_url,
+        llm_api_key=llm_api_key,
+        llm_model=llm_model,
+        max_tokens=args.max_tokens,
     )
 
     results = orchestrator.run()
