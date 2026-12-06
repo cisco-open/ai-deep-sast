@@ -16,7 +16,6 @@
 
 """Tests for the LLM client (API key resolution, token tracking)."""
 
-import os
 import pytest
 
 from llm_client import LLMClient, TokenUsage, _load_api_key

@@ -36,7 +36,6 @@ import logging
 import os
 import re
 import subprocess
-import tempfile
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 logger = logging.getLogger(__name__)
@@ -193,7 +192,6 @@ def _redact_line(line: str) -> Tuple[str, bool]:
     for pattern in _SECRET_VALUE_PATTERNS:
         match = pattern.search(line)
         if match:
-            prefix = match.group(1)
             value = match.group(2)
             if value and len(value) > 0 and not _is_placeholder(value):
                 # Check if the value was quoted in the original
@@ -201,11 +199,7 @@ def _redact_line(line: str) -> Tuple[str, bool]:
                 val_end = match.end(2)
                 has_open_quote = val_start > 0 and line[val_start - 1] in "\"'"
                 has_close_quote = val_end < len(line) and line[val_end] in "\"'"
-                if has_open_quote and has_close_quote:
-                    quote = line[val_start - 1]
-                    line = line[:val_start] + REDACTED_PLACEHOLDER + line[val_end:]
-                else:
-                    line = line[:val_start] + REDACTED_PLACEHOLDER + line[val_end:]
+                line = line[:val_start] + REDACTED_PLACEHOLDER + line[val_end:]
                 return line, True
 
     return original, False

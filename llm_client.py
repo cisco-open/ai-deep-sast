@@ -29,7 +29,7 @@ or any provider that exposes an OpenAI-compatible /v1/chat/completions endpoint.
 import logging
 import os
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 

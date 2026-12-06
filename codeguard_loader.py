@@ -197,7 +197,7 @@ class CodeGuardLoader:
 
         self._loaded = count > 0
         logger.info("CodeGuard loaded: %d rules across %d languages",
-                     count, len(self._by_language))
+                    count, len(self._by_language))
         return count
 
     @property
@@ -244,11 +244,11 @@ class CodeGuardLoader:
                 if max_body_chars > 0:
                     body_excerpt = rule.get_relevant_body(max_body_chars)
                     # Extract just key bullet points
-                    key_lines = [l for l in body_excerpt.split("\n")
-                                 if l.strip().startswith(("- ", "* ", "1.", "2.", "3."))
-                                 and len(l.strip()) > 10][:5]
+                    key_lines = [ln for ln in body_excerpt.split("\n")
+                                 if ln.strip().startswith(("- ", "* ", "1.", "2.", "3."))
+                                 and len(ln.strip()) > 10][:5]
                     if key_lines:
-                        lines.extend(["  " + l.strip() for l in key_lines])
+                        lines.extend(["  " + ln.strip() for ln in key_lines])
         return "\n".join(lines)
 
     def get_stats(self) -> Dict[str, Any]:

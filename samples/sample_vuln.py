@@ -30,6 +30,7 @@ from flask import Flask, request, render_template_string
 
 app = Flask(__name__)
 
+
 # ============================================================
 # A03:2021 - Injection (SQL Injection)
 # ============================================================
@@ -109,7 +110,8 @@ def user_profile(user_id):
 # ============================================================
 # A08:2021 - Software and Data Integrity Failures
 # ============================================================
-import pickle
+import pickle  # noqa: E402
+
 
 @app.route('/load', methods=['POST'])
 def load_data():
@@ -122,7 +124,8 @@ def load_data():
 # ============================================================
 # A10:2021 - Server-Side Request Forgery (SSRF)
 # ============================================================
-import requests as http_requests
+import requests as http_requests  # noqa: E402
+
 
 @app.route('/fetch')
 def fetch_url():

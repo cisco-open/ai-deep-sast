@@ -180,6 +180,6 @@ class TestPermalinks:
 
     def test_permalink_no_commit(self, store, tmp_path):
         r = DeepScanReporter(store, str(tmp_path / "r"),
-                            repo_url="https://github.com/test")
+                             repo_url="https://github.com/test")
         link = r._build_permalink({"file_path": "app.py"})
         assert link is None

@@ -17,11 +17,11 @@
 """Tests for the deep scan detector (mocked LLM)."""
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
-from detector import Detector, RULE_BASED_SYSTEM_PROMPT, EXPLORATORY_SYSTEM_PROMPT
+from detector import Detector
 from finding_store import FindingStore
 from indexer import CodeIndex
 

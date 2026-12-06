@@ -166,7 +166,6 @@ class Detector:
         else:
             functions = self.index.get_all_functions()
 
-        total = len(functions) if isinstance(functions, list) else None
         already_done = self.store.get_processed_count()
         if already_done > 0:
             logger.info("Resume: %d functions already processed, skipping them", already_done)
@@ -216,8 +215,8 @@ class Detector:
                 stats["errors"] += 1
 
         logger.info("Rule-based detection: %d functions, %d candidates, %d dedup, %d resumed",
-                     stats["functions_analysed"], stats["candidates_created"],
-                     stats["duplicates_skipped"], stats["resumed_skipped"])
+                    stats["functions_analysed"], stats["candidates_created"],
+                    stats["duplicates_skipped"], stats["resumed_skipped"])
         return stats
 
     def run_guided(self, file_path: Optional[str] = None) -> Dict[str, Any]:
@@ -284,7 +283,6 @@ class Detector:
                 logger.error("Error analysing function %s: %s", func.get("name"), e)
                 stats["errors"] += 1
 
-        matcher_stats = self.rule_matcher.get_stats()
         filter_rate = (stats["rule_skipped"] / stats["total_functions"] * 100
                        if stats["total_functions"] > 0 else 0)
         logger.info(
@@ -297,7 +295,7 @@ class Detector:
         return stats
 
     def _analyse_function_guided(self, func: Dict[str, Any],
-                                  match_result: MatchResult) -> List[Dict[str, Any]]:
+                                 match_result: MatchResult) -> List[Dict[str, Any]]:
         """Analyse a function with rule-guided prompt."""
         func_name = func.get("name", "")
         file_path = func.get("file_path", "")
@@ -325,7 +323,7 @@ class Detector:
             context_parts.append(f"\n### Callers (who calls this):\n{caller_info}")
 
         if callees:
-            context_parts.append(f"\n### Callees (what this calls):\n- " + "\n- ".join(callees[:10]))
+            context_parts.append("\n### Callees (what this calls):\n- " + "\n- ".join(callees[:10]))
 
         user_message = "\n".join(context_parts)
 
@@ -360,7 +358,7 @@ class Detector:
         # Group Semgrep findings by file+function for efficient processing
         grouped = self._group_semgrep_findings(semgrep_results)
         logger.info("Semgrep → Opus: %d findings in %d groups",
-                     len(semgrep_results), len(grouped))
+                    len(semgrep_results), len(grouped))
 
         for key, findings_group in grouped.items():
             file_path = findings_group[0]["path"]
@@ -471,7 +469,7 @@ class Detector:
                 context_parts.append(f"\n### Callers:\n{caller_info}")
 
             if callees:
-                context_parts.append(f"\n### Callees:\n- " + "\n- ".join(callees[:10]))
+                context_parts.append("\n### Callees:\n- " + "\n- ".join(callees[:10]))
         else:
             # No function found — send surrounding code lines
             context_parts.append(
@@ -589,8 +587,8 @@ class Detector:
                 stats["errors"] += 1
 
         logger.info("Exploratory detection: %d batches, %d candidates, %d resumed",
-                     stats["batches_analysed"], stats["candidates_created"],
-                     stats["resumed_skipped"])
+                    stats["batches_analysed"], stats["candidates_created"],
+                    stats["resumed_skipped"])
         return stats
 
     def _analyse_function(self, func: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -618,7 +616,7 @@ class Detector:
             context_parts.append(f"\n### Callers (who calls this):\n{caller_info}")
 
         if callees:
-            context_parts.append(f"\n### Callees (what this calls):\n- " + "\n- ".join(callees[:10]))
+            context_parts.append("\n### Callees (what this calls):\n- " + "\n- ".join(callees[:10]))
 
         user_message = "\n".join(context_parts)
 
@@ -695,7 +693,7 @@ class Detector:
         # Strip markdown code fences if present
         if text.startswith("```"):
             lines = text.split("\n")
-            lines = [l for l in lines if not l.strip().startswith("```")]
+            lines = [ln for ln in lines if not ln.strip().startswith("```")]
             text = "\n".join(lines)
 
         if not text or text == "[]":

@@ -104,7 +104,7 @@ class DeepScanReporter:
         lines.append(f"**Generated**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}")
         if self.commit_sha:
             lines.append(f"**Commit**: `{self.commit_sha[:12]}`")
-        lines.append(f"**Model**: Opus 4 (Anthropic)")
+        lines.append("**Model**: Opus 4 (Anthropic)")
         lines.append("")
         lines.append("---")
         lines.append("")
@@ -113,8 +113,8 @@ class DeepScanReporter:
         lines.append("## Summary")
         lines.append("")
         finding_counts = summary.get("findings", {})
-        lines.append(f"| Metric | Count |")
-        lines.append(f"|--------|-------|")
+        lines.append("| Metric | Count |")
+        lines.append("|--------|-------|")
         lines.append(f"| Total findings analysed | {finding_counts.get('total', 0)} |")
         lines.append(f"| True positives (published) | {len(published)} |")
 

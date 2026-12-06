@@ -471,7 +471,7 @@ class RuleMatcher:
                 result.match_reasons.append(f"Name: {pattern.pattern}")
 
     def _match_language_rules(self, language: str, body: str,
-                               result: MatchResult) -> None:
+                              result: MatchResult) -> None:
         """Add language-specific CodeGuard rules based on code patterns."""
         if not language:
             return

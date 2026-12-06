@@ -16,11 +16,6 @@
 
 """Tests for the redaction layer."""
 
-import os
-import tempfile
-
-import pytest
-
 from redactor import (
     REDACTED_PLACEHOLDER,
     RedactionResult,

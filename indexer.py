@@ -325,7 +325,9 @@ class TreeSitterParser:
                 child = call_node.child_by_field_name(field)
                 if child:
                     if child.type in ("member_expression", "attribute", "field_expression"):
-                        prop = child.child_by_field_name("property") or child.child_by_field_name("attribute") or child.child_by_field_name("field")
+                        prop = (child.child_by_field_name("property")
+                                or child.child_by_field_name("attribute")
+                                or child.child_by_field_name("field"))
                         if prop:
                             return source[prop.start_byte:prop.end_byte].decode("utf-8", errors="replace")
                     return source[child.start_byte:child.end_byte].decode("utf-8", errors="replace")
@@ -411,7 +413,7 @@ class CodeIndex:
 
         self._queryable = stats["functions_found"] > 0 or len(self._functions) > 0
         logger.info("Index built: %d files, %d functions, %d calls",
-                     stats["files_parsed"], stats["functions_found"], stats["calls_found"])
+                    stats["files_parsed"], stats["functions_found"], stats["calls_found"])
         return stats
 
     def _remove_file(self, file_path: str):
@@ -436,7 +438,7 @@ class CodeIndex:
         exclude = set(exclude_patterns or [])
         # Default excludes
         default_excludes = {".git", "node_modules", "__pycache__", ".venv", "venv",
-                           "vendor", "target", "build", "dist", ".tox", ".eggs"}
+                            "vendor", "target", "build", "dist", ".tox", ".eggs"}
         exclude.update(default_excludes)
 
         for root, dirs, filenames in os.walk(directory):
