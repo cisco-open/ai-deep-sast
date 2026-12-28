@@ -121,7 +121,7 @@ API_TO_ASVS: List[Tuple[re.Pattern, List[str]]] = [
     (_re(r"\bopen\s*\("), ["5.2.1"]),
     (_re(r"\blxml\.etree\b|\bxml\.etree\.ElementTree\b"), ["1.2.7"]),
     (_re(r"\bmake_response\(|\bredirect\("), ["1.2.2"]),
-    (_re(r"\b@login_required\b|\b@requires_auth\b"), ["6.1.1"]),
+    (_re(r"@login_required\b|@requires_auth\b"), ["6.1.1"]),
     (_re(r"\bjinja2\.Template\b|\brender_template_string\("), ["1.2.1"]),
 
     # --- Go ---
@@ -263,7 +263,7 @@ API_TO_CODEGUARD: List[Tuple[re.Pattern, List[str]]] = [
     (_re(r"\bhashlib\.(md5|sha1)\("), ["codeguard-1-crypto-algorithms"]),
     (_re(r"\bopen\s*\("), ["codeguard-0-file-handling-and-uploads"]),
     (_re(r"\blxml\.etree\b|\bxml\.etree\b"), ["codeguard-0-xml-and-serialization"]),
-    (_re(r"\b@login_required\b"), ["codeguard-0-authentication-mfa"]),
+    (_re(r"@login_required\b"), ["codeguard-0-authentication-mfa"]),
 
     # --- Go ---
     (_re(r"\bexec\.Command\("), ["codeguard-0-input-validation-injection"]),
