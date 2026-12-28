@@ -14,7 +14,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the finding store and work queue."""
+"""Tests for the finding store."""
 
 import json
 
