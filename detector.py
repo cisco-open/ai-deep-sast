@@ -175,14 +175,15 @@ class Detector:
 
         for func in functions:
             func_name = func.get("qualified_name") or func.get("name")
-            if self.store.is_function_processed(func["file_path"], func_name):
+            symbol = func_name + func.get("signature", "")
+            if self.store.is_function_processed(func["file_path"], symbol):
                 stats["resumed_skipped"] += 1
                 continue
 
             try:
                 candidates = self._analyse_function(func)
                 consecutive_auth_errors = 0
-                self.store.mark_function_processed(func["file_path"], func_name)
+                self.store.mark_function_processed(func["file_path"], symbol)
                 for candidate in candidates:
                     fid = self.store.add_finding(
                         file_path=func["file_path"],
@@ -247,20 +248,21 @@ class Detector:
 
         for func in functions:
             func_name = func.get("qualified_name") or func.get("name")
-            if self.store.is_function_processed(func["file_path"], func_name):
+            symbol = func_name + func.get("signature", "")
+            if self.store.is_function_processed(func["file_path"], symbol):
                 stats["resumed_skipped"] += 1
                 continue
 
             # Rule matching — skip if no rules match
             match_result = self.rule_matcher.match_function(func)
             if not match_result.has_matches:
-                self.store.mark_function_processed(func["file_path"], func_name)
+                self.store.mark_function_processed(func["file_path"], symbol)
                 stats["rule_skipped"] += 1
                 continue
 
             try:
                 candidates = self._analyse_function_guided(func, match_result)
-                self.store.mark_function_processed(func["file_path"], func_name)
+                self.store.mark_function_processed(func["file_path"], symbol)
                 for candidate in candidates:
                     fid = self.store.add_finding(
                         file_path=func["file_path"],
@@ -364,15 +366,17 @@ class Detector:
             file_path = findings_group[0]["path"]
             func_name = findings_group[0].get("function_name")
 
+            symbol = findings_group[0].get("function_symbol")
+
             # Skip already processed
-            if func_name and self.store.is_function_processed(file_path, func_name):
+            if symbol and self.store.is_function_processed(file_path, symbol):
                 stats["findings_validated"] += len(findings_group)
                 continue
 
             try:
                 candidates = self._analyse_semgrep_finding(findings_group)
-                if func_name:
-                    self.store.mark_function_processed(file_path, func_name)
+                if symbol:
+                    self.store.mark_function_processed(file_path, symbol)
 
                 for candidate in candidates:
                     is_exploitable = candidate.get("exploitable", True)
@@ -424,7 +428,7 @@ class Detector:
         if func_name:
             funcs = self.index.list_functions_in_file(file_path)
             for f in funcs:
-                if f.get("name") == func_name or f.get("qualified_name") == func_name:
+                if f["qualified_name"] + f["signature"] == first.get("function_symbol"):
                     func = f
                     break
 
@@ -497,20 +501,21 @@ class Detector:
             file_path = finding.get("path", "")
             # Try to determine function name from the index
             line = finding.get("start", {}).get("line", 0)
-            func_name = self._find_function_at_line(file_path, line)
-            finding["function_name"] = func_name
-            key = f"{file_path}::{func_name or 'file-level'}"
+            func = self._find_function_at_line(file_path, line)
+            finding["function_name"] = func["qualified_name"] if func else None
+            finding["function_symbol"] = func["qualified_name"] + func["signature"] if func else None
+            key = f"{file_path}::{finding['function_symbol'] or 'file-level'}"
             grouped.setdefault(key, []).append(finding)
         return grouped
 
-    def _find_function_at_line(self, file_path: str, line: int) -> Optional[str]:
+    def _find_function_at_line(self, file_path: str, line: int) -> Optional[Dict[str, Any]]:
         """Find which function contains a given line number."""
         funcs = self.index.list_functions_in_file(file_path)
         for func in funcs:
             start = func.get("start_line", 0)
             end = func.get("end_line", 0)
             if start <= line <= end:
-                return func.get("qualified_name") or func.get("name")
+                return func
         return None
 
     def run_exploratory(self, focus_areas: Optional[List[str]] = None) -> Dict[str, Any]:

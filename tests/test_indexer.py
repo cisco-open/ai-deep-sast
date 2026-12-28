@@ -382,3 +382,36 @@ class TestFunctionInfo:
         assert d["start_line"] == 1
         assert d["end_line"] == 5
         assert d["language"] == "python"
+
+
+OVERLOAD_SAMPLE = '''\
+public class Repo {
+    public void find(String id) {
+        byId(id);
+    }
+
+    public void find(String name, int limit) {
+        byName(name);
+    }
+}
+'''
+
+
+def test_overloads_are_indexed_separately(tmp_path):
+    source = tmp_path / "Repo.java"
+    source.write_text(OVERLOAD_SAMPLE)
+    index = CodeIndex()
+    index.build(str(source))
+    path = str(source)
+
+    assert len(index.list_functions_in_file(path)) == 2
+    assert len(index.find_symbol("find")) == 2
+    assert index.get_callees(path, "Repo.find") == ["byId", "byName"]
+    body = index.get_function_body(path, "Repo.find")
+    assert "byId" in body and "byName" in body
+
+    saved = str(tmp_path / "index.json")
+    index.save(saved)
+    loaded = CodeIndex()
+    assert loaded.load(saved)
+    assert len(loaded.list_functions_in_file(path)) == 2
