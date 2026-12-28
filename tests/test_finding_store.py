@@ -20,7 +20,7 @@ import json
 
 import pytest
 
-from finding_store import FindingState, FindingStore, TaskState, Verdict, compute_fingerprint
+from finding_store import FindingState, FindingStore, Verdict, compute_fingerprint
 
 
 @pytest.fixture
@@ -294,82 +294,6 @@ class TestFindingQueries:
         assert counts["verdict:false-positive"] == 1
 
 
-# --- Work queue (§8.1) ---
-
-class TestWorkQueue:
-    """Tests for the work queue with atomic claims."""
-
-    def test_add_and_claim_task(self, store):
-        tid = store.add_task("Investigate auth module", "Check for bypass", priority=5)
-        task = store.claim_task("agent-1")
-        assert task is not None
-        assert task["id"] == tid
-        assert task["claimed_by"] == "agent-1"
-
-    def test_claim_returns_highest_priority(self, store):
-        store.add_task("Low priority", priority=1)
-        store.add_task("High priority", priority=10)
-        store.add_task("Mid priority", priority=5)
-
-        task = store.claim_task("agent-1")
-        assert task["title"] == "High priority"
-
-    def test_claim_atomic_no_double_claim(self, store):
-        store.add_task("Single task", priority=1)
-        task1 = store.claim_task("agent-1")
-        task2 = store.claim_task("agent-2")
-        assert task1 is not None
-        assert task2 is None
-
-    def test_release_task_reopens(self, store):
-        tid = store.add_task("Reusable task")
-        store.claim_task("agent-1")
-        store.release_task(tid, "agent-1", completed=False)
-
-        task = store.claim_task("agent-2")
-        assert task is not None
-        assert task["claimed_by"] == "agent-2"
-        assert task["claim_count"] == 1
-
-    def test_release_task_completed(self, store):
-        tid = store.add_task("One-time task")
-        store.claim_task("agent-1")
-        store.release_task(tid, "agent-1", completed=True)
-
-        tasks = store.get_tasks(TaskState.CLOSED)
-        assert len(tasks) == 1
-        assert tasks[0]["id"] == tid
-
-    def test_auto_block_after_max_claims(self, store):
-        tid = store.add_task("Problematic task")
-
-        for i in range(3):
-            store.claim_task(f"agent-{i}")
-            store.release_task(tid, f"agent-{i}", completed=False)
-
-        tasks = store.get_tasks(TaskState.BLOCKED)
-        assert len(tasks) == 1
-        assert tasks[0]["id"] == tid
-
-    def test_claim_with_role_filter(self, store):
-        store.add_task("Detector task", role="detector")
-        store.add_task("Triager task", role="triager")
-
-        task = store.claim_task("agent-1", role="triager")
-        assert task is not None
-        assert task["title"] == "Triager task"
-
-    def test_release_wrong_agent(self, store):
-        tid = store.add_task("Task")
-        store.claim_task("agent-1")
-        result = store.release_task(tid, "agent-2", completed=True)
-        assert result is False
-
-    def test_no_tasks_available(self, store):
-        task = store.claim_task("agent-1")
-        assert task is None
-
-
 # --- Rule gaps (FR-042) ---
 
 class TestRuleGaps:
@@ -442,11 +366,9 @@ class TestExport:
 
     def test_export_summary(self, store):
         store.add_finding("a.py", "sqli", "test1")
-        store.add_task("Task 1")
         store.add_coverage_item("auth", "test")
 
         summary = store.export_summary()
         assert summary["findings"]["total"] == 1
-        assert summary["tasks"]["open"] == 1
         assert summary["coverage"]["total"] == 1
         assert summary["rule_gaps"] == 0

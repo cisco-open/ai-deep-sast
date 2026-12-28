@@ -74,7 +74,7 @@ ai-deep-sast/
 ├── llm_client.py               # Generic OpenAI-compatible LLM client
 ├── detector.py                 # LLM-powered vulnerability detector
 ├── triager.py                  # Evidence-gated triage agent
-├── finding_store.py            # SQLite finding store & work queue
+├── finding_store.py            # SQLite finding store
 ├── indexer.py                  # Tree-sitter code indexer (15 languages)
 ├── coverage_guide.py           # Scan coverage tracker
 ├── redactor.py                 # Secret redaction before LLM calls

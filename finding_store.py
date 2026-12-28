@@ -15,11 +15,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-Finding store and work queue for deep scan.
+Finding store for deep scan.
 
 SQLite-backed persistent store implementing the finding
-lifecycle, fingerprinting, deduplication, and
-work queue with atomic claims.
+lifecycle, fingerprinting and deduplication.
 
 Constitution alignment:
   I.   Evidence Over Assertion — findings carry structured evidence
@@ -61,13 +60,6 @@ class Verdict(str, Enum):
     CODE_QUALITY = "code-quality"
 
 
-class TaskState(str, Enum):
-    """Work queue task states (FR-094)."""
-    OPEN = "open"
-    BLOCKED = "blocked"
-    CLOSED = "closed"
-
-
 # --- Schema ---
 
 _SCHEMA_SQL = """
@@ -95,24 +87,6 @@ CREATE TABLE IF NOT EXISTS findings (
 CREATE INDEX IF NOT EXISTS idx_findings_fingerprint ON findings(fingerprint);
 CREATE INDEX IF NOT EXISTS idx_findings_state ON findings(state);
 CREATE INDEX IF NOT EXISTS idx_findings_verdict ON findings(verdict);
-
-CREATE TABLE IF NOT EXISTS work_queue (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    description TEXT,
-    priority INTEGER DEFAULT 0,
-    state TEXT NOT NULL DEFAULT 'open',
-    role TEXT,
-    claimed_by TEXT,
-    claimed_at TEXT,
-    claim_count INTEGER DEFAULT 0,
-    max_claims INTEGER DEFAULT 3,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_work_queue_state ON work_queue(state);
-CREATE INDEX IF NOT EXISTS idx_work_queue_claimed_by ON work_queue(claimed_by);
 
 CREATE TABLE IF NOT EXISTS rule_gaps (
     id TEXT PRIMARY KEY,
@@ -171,7 +145,7 @@ def compute_fingerprint(file_path: str, function_name: Optional[str],
 
 class FindingStore:
     """
-    SQLite-backed finding store and work queue.
+    SQLite-backed finding store.
 
     Thread-safe via SQLite's built-in locking. All writes are atomic
     within transactions (Constitution XI).
@@ -410,128 +384,6 @@ class FindingStore:
             ).fetchone()
             return row is not None
 
-    # --- Work queue operations (§8.1) ---
-
-    def add_task(self, title: str, description: str = "",
-                 priority: int = 0, role: Optional[str] = None) -> str:
-        """Add a task to the work queue (FR-098)."""
-        task_id = self._new_id()
-        now = self._now()
-
-        with self._connect() as conn:
-            conn.execute(
-                """INSERT INTO work_queue
-                   (id, title, description, priority, state, role, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (task_id, title, description, priority,
-                 TaskState.OPEN.value, role, now, now)
-            )
-        logger.info("Task added: %s — %s", task_id, title)
-        return task_id
-
-    def claim_task(self, agent_id: str,
-                   role: Optional[str] = None) -> Optional[Dict[str, Any]]:
-        """
-        Atomically claim the highest-priority open task (FR-095).
-
-        Returns the claimed task, or None if no tasks available.
-        """
-        now = self._now()
-        with self._connect() as conn:
-            role_filter = " AND role = ?" if role else ""
-            params: List[Any] = [TaskState.OPEN.value]
-            if role:
-                params.append(role)
-
-            row = conn.execute(
-                f"""SELECT * FROM work_queue
-                    WHERE state = ?{role_filter}
-                    AND claimed_by IS NULL
-                    ORDER BY priority DESC, created_at ASC
-                    LIMIT 1""",
-                params
-            ).fetchone()
-
-            if not row:
-                return None
-
-            task_id = row["id"]
-            conn.execute(
-                """UPDATE work_queue
-                   SET claimed_by = ?, claimed_at = ?, updated_at = ?
-                   WHERE id = ? AND claimed_by IS NULL""",
-                (agent_id, now, now, task_id)
-            )
-
-            updated = conn.execute(
-                "SELECT * FROM work_queue WHERE id = ?", (task_id,)
-            ).fetchone()
-
-            if updated and updated["claimed_by"] == agent_id:
-                logger.info("Task %s claimed by %s", task_id, agent_id)
-                return dict(updated)
-            return None
-
-    def release_task(self, task_id: str, agent_id: str,
-                     completed: bool = False) -> bool:
-        """
-        Release a claimed task (FR-096).
-
-        If completed, closes the task. Otherwise releases the claim
-        and increments claim_count. Auto-blocks after max_claims (FR-097).
-        """
-        now = self._now()
-        with self._connect() as conn:
-            row = conn.execute(
-                "SELECT * FROM work_queue WHERE id = ? AND claimed_by = ?",
-                (task_id, agent_id)
-            ).fetchone()
-
-            if not row:
-                logger.error("Task %s not claimed by %s", task_id, agent_id)
-                return False
-
-            if completed:
-                conn.execute(
-                    """UPDATE work_queue
-                       SET state = ?, claimed_by = NULL, claimed_at = NULL, updated_at = ?
-                       WHERE id = ?""",
-                    (TaskState.CLOSED.value, now, task_id)
-                )
-                logger.info("Task %s completed by %s", task_id, agent_id)
-            else:
-                new_count = row["claim_count"] + 1
-                new_state = TaskState.BLOCKED.value if new_count >= row["max_claims"] \
-                    else TaskState.OPEN.value
-
-                conn.execute(
-                    """UPDATE work_queue
-                       SET claimed_by = NULL, claimed_at = NULL,
-                           claim_count = ?, state = ?, updated_at = ?
-                       WHERE id = ?""",
-                    (new_count, new_state, now, task_id)
-                )
-                if new_state == TaskState.BLOCKED.value:
-                    logger.warning("Task %s auto-blocked after %d claims (FR-097)",
-                                   task_id, new_count)
-                else:
-                    logger.info("Task %s released by %s (claim %d/%d)",
-                                task_id, agent_id, new_count, row["max_claims"])
-            return True
-
-    def get_tasks(self, state: Optional[TaskState] = None) -> List[Dict[str, Any]]:
-        """Get tasks with optional state filter."""
-        if state:
-            query = "SELECT * FROM work_queue WHERE state = ? ORDER BY priority DESC, created_at ASC"
-            params: Tuple = (state.value,)
-        else:
-            query = "SELECT * FROM work_queue ORDER BY priority DESC, created_at ASC"
-            params = ()
-
-        with self._connect() as conn:
-            rows = conn.execute(query, params).fetchall()
-            return [dict(r) for r in rows]
-
     # --- Rule gap operations (FR-042) ---
 
     def record_rule_gap(self, finding_id: str, vulnerability_class: str,
@@ -637,10 +489,5 @@ class FindingStore:
         return {
             "findings": self.get_findings_count(),
             "coverage": self.get_coverage_status(),
-            "tasks": {
-                "open": len(self.get_tasks(TaskState.OPEN)),
-                "blocked": len(self.get_tasks(TaskState.BLOCKED)),
-                "closed": len(self.get_tasks(TaskState.CLOSED)),
-            },
             "rule_gaps": len(self.get_rule_gaps()),
         }
