@@ -135,7 +135,8 @@ class FunctionInfo:
     """Information about a function/method in the codebase."""
 
     def __init__(self, name: str, file_path: str, start_line: int, end_line: int,
-                 body: str, language: str, class_name: Optional[str] = None):
+                 body: str, language: str, class_name: Optional[str] = None,
+                 signature: str = ""):
         self.name = name
         self.file_path = file_path
         self.start_line = start_line
@@ -143,6 +144,7 @@ class FunctionInfo:
         self.body = body
         self.language = language
         self.class_name = class_name
+        self.signature = signature  # parameter list, tells overloads apart
 
     @property
     def qualified_name(self) -> str:
@@ -151,8 +153,12 @@ class FunctionInfo:
         return self.name
 
     @property
+    def symbol(self) -> str:
+        return f"{self.qualified_name}{self.signature}"
+
+    @property
     def key(self) -> str:
-        return f"{self.file_path}:{self.qualified_name}"
+        return f"{self.file_path}:{self.symbol}"
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -164,6 +170,7 @@ class FunctionInfo:
             "body": self.body,
             "language": self.language,
             "class_name": self.class_name,
+            "signature": self.signature,
         }
 
 
@@ -261,6 +268,11 @@ class TreeSitterParser:
         body = source[node.start_byte:node.end_byte].decode("utf-8", errors="replace")
         start_line = node.start_point[0] + 1
         end_line = node.end_point[0] + 1
+        params = node.child_by_field_name("parameters")
+        signature = ""
+        if params:
+            text = source[params.start_byte:params.end_byte].decode("utf-8", errors="replace")
+            signature = " ".join(text.split())
 
         return FunctionInfo(
             name=name,
@@ -270,6 +282,7 @@ class TreeSitterParser:
             body=body,
             language=lang_name,
             class_name=class_name,
+            signature=signature,
         )
 
     def _extract_calls(self, root_node, file_path: str, source: bytes,
@@ -395,8 +408,9 @@ class CodeIndex:
 
                 for func in functions:
                     self._functions[func.key] = func
-                    self._by_name[func.name].append(func.key)
-                    self._by_file[file_path].append(func.key)
+                    if func.key not in self._by_file[file_path]:
+                        self._by_name[func.name].append(func.key)
+                        self._by_file[file_path].append(func.key)
 
                 for caller_key, callee_name in calls:
                     self._callees[caller_key].add(callee_name)
@@ -420,9 +434,9 @@ class CodeIndex:
         """Remove all entries for a file (for re-indexing)."""
         old_keys = self._by_file.pop(file_path, [])
         for key in old_keys:
-            self._functions.pop(key, None)
+            func = self._functions.pop(key, None)
             # Clean up name index
-            func_name = key.split(":")[-1].split(".")[-1]
+            func_name = func.name if func else None
             if func_name in self._by_name:
                 self._by_name[func_name] = [k for k in self._by_name[func_name] if k != key]
             # Clean up call graph
@@ -471,17 +485,15 @@ class CodeIndex:
 
     # --- Query interface (FR-022) ---
 
+    def _find(self, file_path: str, function_name: str) -> List[FunctionInfo]:
+        """All functions in a file matching a qualified name or full symbol."""
+        found = [self._functions[k] for k in self._by_file.get(file_path, []) if k in self._functions]
+        return [f for f in found if function_name in (f.qualified_name, f.symbol)]
+
     def get_function_body(self, file_path: str, function_name: str) -> Optional[str]:
-        """Get the body of a specific function."""
-        key = f"{file_path}:{function_name}"
-        func = self._functions.get(key)
-        if func:
-            return func.body
-        # Try qualified name lookup
-        for k, f in self._functions.items():
-            if k.endswith(f":{function_name}") and f.file_path == file_path:
-                return f.body
-        return None
+        """Get the body of a function. Overloads are returned together."""
+        bodies = [f.body for f in self._find(file_path, function_name)]
+        return "\n\n".join(bodies) if bodies else None
 
     def get_callers(self, function_name: str) -> List[Dict[str, Any]]:
         """Get all functions that call the given function (FR-021)."""
@@ -495,13 +507,9 @@ class CodeIndex:
 
     def get_callees(self, file_path: str, function_name: str) -> List[str]:
         """Get all functions called by the given function (FR-021)."""
-        key = f"{file_path}:{function_name}"
-        callees = self._callees.get(key, set())
-        if not callees:
-            for k in self._functions:
-                if k.endswith(f":{function_name}") and self._functions[k].file_path == file_path:
-                    callees = self._callees.get(k, set())
-                    break
+        callees: Set[str] = set()
+        for func in self._find(file_path, function_name):
+            callees |= self._callees.get(func.key, set())
         return sorted(callees)
 
     def find_symbol(self, name: str) -> List[Dict[str, Any]]:
