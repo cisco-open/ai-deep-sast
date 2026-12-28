@@ -134,7 +134,7 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 script {
-                    def reportFile = "${env.SCANNER_OUTPUT_DIR}/ai_deep_sast_report.json"
+                    def reportFile = "${env.SCANNER_OUTPUT_DIR}/owasp_ai_report.json"
 
                     if (fileExists(reportFile)) {
                         def report = readJSON file: reportFile
@@ -188,7 +188,7 @@ pipeline {
             )
 
             junit(
-                testResults: "${env.SCANNER_OUTPUT_DIR}/sast_junit_report.xml",
+                testResults: "${env.SCANNER_OUTPUT_DIR}/owasp_junit_report.xml",
                 allowEmptyResults: true
             )
 
@@ -197,7 +197,7 @@ pipeline {
                 alwaysLinkToLastBuild: true,
                 keepAll: true,
                 reportDir: env.SCANNER_OUTPUT_DIR,
-                reportFiles: 'ai_deep_sast_report.md',
+                reportFiles: 'owasp_ai_report.md',
                 reportName: 'AI Deep SAST Report'
             ])
 
@@ -213,7 +213,7 @@ pipeline {
         failure {
             echo '❌ Security scan failed. Findings detected.'
             // slackSend(channel: '#security', color: 'danger',
-            //     message: "❌ AI Deep SAST FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER} — ${env.FINDING_COUNT ?: 'unknown'} finding(s)")
+            //     message: "❌ AI Deep SAST FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}")
         }
     }
 }
